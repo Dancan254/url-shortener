@@ -12,7 +12,7 @@ small, clean Spring Boot 4 service: one entity, one feature slice, real database
 Component flow through the single feature slice:
 ```mermaid
 flowchart LR
-  Client -->|POST /api/short-links / GET /r/{code}| Controller[ShortLinkController]
+  Client -->|"POST /api/short-links / GET /r/{code}"| Controller[ShortLinkController]
   Controller -->|calls| Service[ShortLinkService]
   Service -->|generates code| Generator[Base62CodeGenerator]
   Service -->|reads/writes| Repository[ShortLinkRepository]
@@ -79,4 +79,5 @@ Integration tests run against a real PostgreSQL via Testcontainers — `./mvnw t
   `{code, shortUrl, originalUrl, createdAt}`; `shortUrl` from the request's Host header) and
   `GET /r/{code}` (`302` to the original URL, `404` ProblemDetail for unknown codes), backed by a
   collision-safe 7-char Base62 code generator. Resubmitting the same URL mints a new code each time.
-- Not implemented yet: static web UI, click analytics, rate limiting, expiration of links.
+- Built: static web UI (`index.html`) — create a short link from the browser and copy it.
+- Not implemented yet: click analytics, rate limiting, expiration of links.
