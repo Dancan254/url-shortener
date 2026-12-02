@@ -1,0 +1,278 @@
+/* URL Shortener — self-contained UI styles. System font stack, no external assets. */
+
+:root {
+  --color-bg: #f4f5f7;
+  --color-surface: #ffffff;
+  --color-text: #1c1f24;
+  --color-text-muted: #4b5563;            /* ~7:1 on white and on --color-bg */
+  --color-border: #d0d5dd;
+  --color-accent: #3730a3;                /* indigo-800, ~9:1 against white text */
+  --color-accent-hover: #312e81;
+  --color-focus: #1d4ed8;
+  --color-error: #b42318;                 /* ~5.9:1 on its background */
+  --color-error-bg: #fef3f2;
+  --color-error-border: #fecdca;
+  --color-success: #067647;               /* ~5.7:1 on white */
+  --radius: 0.5rem;
+  --shadow: 0 1px 2px rgba(16, 24, 40, 0.06), 0 1px 3px rgba(16, 24, 40, 0.1);
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 1rem;
+  line-height: 1.5;
+  background: var(--color-bg);
+  color: var(--color-text);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Visible focus for everyone; browsers that support :focus-visible
+   drop the outline only for non-keyboard focus. */
+a:focus, button:focus, input:focus {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+a:focus:not(:focus-visible), button:focus:not(:focus-visible), input:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.skip-link {
+  position: absolute;
+  top: -3rem;
+  left: 0.75rem;
+  z-index: 10;
+  padding: 0.5rem 0.9rem;
+  background: var(--color-text);
+  color: #ffffff;
+  border-radius: 0 0 var(--radius) var(--radius);
+  transition: top 0.15s ease-out;
+}
+.skip-link:focus {
+  top: 0;
+}
+
+.page {
+  max-width: 42rem;
+  margin: 0 auto;
+  padding: 2rem 1rem 3rem;
+}
+
+.site-header {
+  text-align: center;
+  margin: 1.5rem 0 2rem;
+}
+.site-header h1 {
+  font-size: 1.75rem;
+  margin: 0 0 0.25rem;
+}
+.tagline {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 1.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.card h2 {
+  font-size: 1.125rem;
+  margin: 0 0 1rem;
+}
+
+/* Form */
+
+.field {
+  margin-bottom: 1rem;
+}
+label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 0.375rem;
+}
+input[type="url"] {
+  width: 100%;
+  padding: 0.625rem 0.75rem;
+  font: inherit;
+  color: var(--color-text);
+  background: #ffffff;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+input[type="url"]::placeholder {
+  color: #6b7280;                          /* ~4.8:1 on white */
+}
+.hint {
+  margin: 0.375rem 0 0;
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+button {
+  font: inherit;
+  font-weight: 600;
+  border-radius: var(--radius);
+  border: 1px solid transparent;
+  padding: 0.625rem 1.15rem;
+  cursor: pointer;
+}
+.button-primary {
+  background: var(--color-accent);
+  color: #ffffff;
+}
+.button-primary:hover:not(:disabled) {
+  background: var(--color-accent-hover);
+}
+.button-primary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.button-secondary {
+  background: #ffffff;
+  color: var(--color-accent);
+  border-color: var(--color-border);
+}
+.button-secondary:hover {
+  background: #eef0f9;
+}
+
+/* Loading state */
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.875rem 0 0;
+  color: var(--color-text-muted);
+}
+.spinner {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+  border: 2px solid var(--color-border);
+  border-top-color: var(--color-accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Success state */
+
+.result-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  margin: 0;
+}
+.short-link {
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--color-accent);
+  word-break: break-all;
+}
+.original-row {
+  margin: 0.75rem 0 0;
+  color: var(--color-text-muted);
+}
+.original-value {
+  color: var(--color-text);
+}
+/* Visual truncation only: the full URL stays in the DOM for
+   screen readers and in the title attribute for mouse users. */
+.truncate {
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: bottom;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.copy-feedback {
+  min-height: 1.5rem;      /* reserve space so the message doesn't shift layout */
+  margin: 0.5rem 0 0;
+  font-size: 0.875rem;
+  color: var(--color-success);
+}
+
+/* Error state */
+
+.error-region {
+  padding: 1rem 1.25rem;
+  background: var(--color-error-bg);
+  border: 1px solid var(--color-error-border);
+  border-radius: var(--radius);
+  color: var(--color-error);
+}
+.error-summary {
+  margin: 0 0 0.375rem;
+  font-weight: 600;
+}
+.error-list {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+.error-list li + li {
+  margin-top: 0.125rem;
+}
+
+.noscript-note {
+  margin: 1rem 0 0;
+  padding: 1rem 1.25rem;
+  background: var(--color-error-bg);
+  border: 1px solid var(--color-error-border);
+  border-radius: var(--radius);
+  color: var(--color-error);
+}
+
+.site-footer {
+  margin-top: 2.5rem;
+  text-align: center;
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
+}
+.site-footer p {
+  margin: 0;
+}
+
+@media (max-width: 480px) {
+  .actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .actions button {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .spinner {
+    animation: none;
+    border-top-color: var(--color-border);   /* static ring instead of spinning */
+  }
+}
