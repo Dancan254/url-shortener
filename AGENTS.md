@@ -36,5 +36,6 @@ com.javaguy.urlshortener/
 ## What's scaffolded vs. what's still to build
 - Scaffolded: ShortLink entity + repository, Flyway V1 schema, shared ProblemDetail error handling,
   keyset pagination primitives, Testcontainers base, OTel log appender, Dockerfile, CI.
-- To build: the POST /api/short-links and GET /r/{code} endpoints on the feature branch; the static
-  web UI (another agent); listing/pagination of links if ever needed.
+- Built (feature/backend-url-shortener): POST /api/short-links and GET /r/{code} endpoints,
+  collision-safe Base62 code generation, request validation, unit + integration tests.
+- To build: the static web UI (another agent); listing/pagination of links if ever needed.
