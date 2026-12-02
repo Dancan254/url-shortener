@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Create short, shareable links from long URLs.">
+  <title>URL Shortener</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <div class="page">
+    <header class="site-header">
+      <h1>URL Shortener</h1>
+      <p class="tagline">Turn long links into short, shareable ones.</p>
+    </header>
+
+    <main id="main">
+      <section class="card" aria-labelledby="create-heading">
+        <h2 id="create-heading">Create a short link</h2>
+
+        <!--
+          Progressive enhancement note: this form intentionally has no action/method.
+          The shortening API expects a JSON body and replies with JSON (or an RFC 7807
+          ProblemDetail), so a native form submission would just dump raw JSON into the
+          browser. With JavaScript, the form posts in the background and renders the
+          result accessibly; without JavaScript, the <noscript> note below explains
+          the limitation instead of silently failing.
+        -->
+        <form id="shorten-form" novalidate>
+          <div class="field">
+            <label for="url-input">Long URL</label>
+            <input
+              type="url"
+              id="url-input"
+              name="url"
+              required
+              maxlength="2048"
+              inputmode="url"
+              autocomplete="url"
+              spellcheck="false"
+              placeholder="https://example.com/very/long/path?with=query"
+              aria-describedby="url-hint form-status">
+            <p class="hint" id="url-hint">Must start with http:// or https:// &middot; at most 2048 characters.</p>
+          </div>
+
+          <div class="actions">
+            <button type="submit" id="submit-button" class="button-primary" aria-describedby="form-status">
+              Shorten
+            </button>
+            <button type="button" id="reset-button" class="button-secondary" hidden>
+              Reset
+            </button>
+          </div>
+
+          <p class="status" id="form-status" role="status" hidden>
+            <span class="spinner" aria-hidden="true"></span>
+            <span>Shortening&hellip;</span>
+          </p>
+        </form>
+
+        <noscript>
+          <p class="noscript-note">
+            Creating short links needs JavaScript: the API speaks JSON, so this form
+            cannot degrade to a plain browser submission. Please enable JavaScript and
+            reload the page.
+          </p>
+        </noscript>
+      </section>
+
+      <section id="result-section" class="card" aria-labelledby="result-heading" aria-live="polite" hidden>
+        <h2 id="result-heading" tabindex="-1">Your short link</h2>
+        <div id="result-content"><!-- populated by app.js on success --></div>
+      </section>
+
+      <div id="error-region" class="error-region" aria-live="polite" hidden></div>
+    </main>
+
+    <footer class="site-footer">
+      <p>Spring Boot API &middot; vanilla HTML/CSS/JS UI &middot; no trackers, no external assets</p>
+    </footer>
+  </div>
+</body>
+</html>

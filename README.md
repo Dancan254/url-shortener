@@ -75,6 +75,8 @@ Integration tests run against a real PostgreSQL via Testcontainers — `./mvnw t
 ## Status
 - Built: ShortLink entity + Flyway schema, shared ProblemDetail error handling, Testcontainers
   integration-test base, OTel wiring (traces, metrics, logs), Dockerfile, CI.
-- In progress: the short-link HTTP endpoints (POST /api/short-links, GET /r/{code}) on the
-  `feature/backend-url-shortener` branch.
+- Built (feature/backend-url-shortener): `POST /api/short-links` (validated create, `201` with
+  `{code, shortUrl, originalUrl, createdAt}`; `shortUrl` from the request's Host header) and
+  `GET /r/{code}` (`302` to the original URL, `404` ProblemDetail for unknown codes), backed by a
+  collision-safe 7-char Base62 code generator. Resubmitting the same URL mints a new code each time.
 - Not implemented yet: static web UI, click analytics, rate limiting, expiration of links.
