@@ -22,6 +22,9 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     ProblemDetail handleDomain(BaseException ex) {
         var pd = ProblemDetail.forStatusAndDetail(statusFor(ex.getKind()), ex.getMessage());
         pd.setTitle(ex.getTitle());
+        if (ex.getCode() != null) {
+            pd.setProperty("code", ex.getCode());
+        }
         return pd;
     }
 
@@ -52,6 +55,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             case INVALID_INPUT -> HttpStatus.BAD_REQUEST;
             case CONFLICT -> HttpStatus.CONFLICT;
             case FORBIDDEN -> HttpStatus.FORBIDDEN;
+            case GONE -> HttpStatus.GONE;
         };
     }
 }

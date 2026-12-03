@@ -16,7 +16,9 @@ flowchart LR
   Controller -->|calls| Service[ShortLinkService]
   Service -->|generates code| Generator[Base62CodeGenerator]
   Service -->|reads/writes| Repository[ShortLinkRepository]
+  Service -->|checks expiry via| Clock[(Clock)]
   Repository -->|JPA| DB[(PostgreSQL)]
+  Scheduler[ExpiredLinkCleanup] -->|"hard-deletes expired rows"| Service
   Controller -.->|on error| Handler[GlobalExceptionHandler]
   Handler -.->|returns ProblemDetail| Client
 ```
@@ -61,10 +63,21 @@ No layer skipping, entities never leave the service layer.
 
 ## API
 ```bash
+# create a short link (optionally expires after 3600 seconds; omit ttl to never expire)
 curl -X POST localhost:8080/api/short-links \
   -H "Content-Type: application/json" \
-  -d '{"url": "https://example.com/very/long/path"}'
+  -d '{"url": "https://example.com/very/long/path", "ttl": 3600}'
 ```
+- `POST /api/short-links` — body `{"url": ...}` or `{"url": ..., "ttl": <seconds>}`.
+  `ttl` is optional; if given it must be between 1 and 31536000 seconds (365 days), otherwise a
+  `400` ProblemDetail is returned. Response: `201` with `{code, shortUrl, originalUrl, createdAt, expiresAt}`
+  (`expiresAt` is `null` when the link never expires).
+- `GET /r/{code}` — `302` redirect to the original URL; `404` ProblemDetail for unknown codes;
+  `410` ProblemDetail (`code: "LINK_EXPIRED"`) for expired ones.
+
+Expired links are hard-deleted by a built-in `@Scheduled` cleanup (default: every hour,
+`app.short-links.cleanup-interval-ms`). The cleanup runs only while the app runs — there is no
+external scheduler.
 
 ## Architecture decisions
 - [ADR-0001](docs/adr/0001-package-by-feature-monolith.md) — Package-by-feature monolith over microservices
@@ -80,4 +93,9 @@ Integration tests run against a real PostgreSQL via Testcontainers — `./mvnw t
   `GET /r/{code}` (`302` to the original URL, `404` ProblemDetail for unknown codes), backed by a
   collision-safe 7-char Base62 code generator. Resubmitting the same URL mints a new code each time.
 - Built: static web UI (`index.html`) — create a short link from the browser and copy it.
-- Not implemented yet: click analytics, rate limiting, expiration of links.
+- Built (feature/link-expiration): optional `ttl` on `POST /api/short-links` (seconds, 1..365 days,
+  `400` ProblemDetail on violations); nullable `expires_at` column (Flyway V2, existing rows never
+  expire); `410 Gone` ProblemDetail (`code: "LINK_EXPIRED"`) distinct from `404` on `GET /r/{code}`;
+  scheduled hard-delete of expired rows (hourly, `app.short-links.cleanup-interval-ms`, runs only
+  while the app runs); optional TTL field in the web UI.
+- Not implemented yet: click analytics, rate limiting.

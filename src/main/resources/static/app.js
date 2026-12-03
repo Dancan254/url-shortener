@@ -2,9 +2,13 @@
  * URL Shortener — vanilla JS, no build step.
  *
  * Backend contract (see ShortLinkController / GlobalExceptionHandler):
- *   POST /api/short-links  body: {"url": "..."}
- *     201  → {code, shortUrl, originalUrl, createdAt}  (shortUrl is absolute)
+ *   POST /api/short-links  body: {"url": "...", "ttl": <seconds, optional>}
+ *     201  → {code, shortUrl, originalUrl, createdAt, expiresAt|null}  (shortUrl is absolute)
  *     400  → RFC 7807 ProblemDetail {title:"Invalid Request", detail, errors[]}
+ *   GET /r/{code}
+ *     302  → redirects to the original URL
+ *     404  → ProblemDetail {title:"Resource Not Found"} (unknown code)
+ *     410  → ProblemDetail {title:"Link Expired", code:"LINK_EXPIRED"} (expired link)
  *
  * The server response is the source of truth: the client only guards the
  * empty/whitespace case to save a round trip, then renders whatever the
@@ -18,6 +22,7 @@
 
   var form = document.getElementById("shorten-form");
   var urlInput = document.getElementById("url-input");
+  var ttlInput = document.getElementById("ttl-input");
   var submitButton = document.getElementById("submit-button");
   var resetButton = document.getElementById("reset-button");
   var formStatus = document.getElementById("form-status");
@@ -45,13 +50,20 @@
     hideError();
     setLoading(true);
 
+    // empty TTL = never expires; the server re-validates either way
+    var ttl = ttlInput.value.trim();
+    var payload = { url: url };
+    if (ttl) {
+      payload.ttl = Number(ttl);
+    }
+
     fetch(API_URL, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         Accept: "application/problem+json, application/json",
       },
-      body: JSON.stringify({ url: url }),
+      body: JSON.stringify(payload),
     })
       .then(function (response) {
         return parseBody(response).then(function (body) {
@@ -80,6 +92,7 @@
 
   resetButton.addEventListener("click", function () {
     urlInput.value = "";
+    ttlInput.value = "";
     clearCopyReset();
     hideResult();
     hideError();
