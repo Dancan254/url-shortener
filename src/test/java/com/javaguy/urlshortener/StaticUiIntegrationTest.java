@@ -27,6 +27,7 @@ class StaticUiIntegrationTest extends BaseIntegrationTest {
         assertThat(body).isNotNull();
         assertThat(body).contains("id=\"shorten-form\"");
         assertThat(body).contains("id=\"url-input\"");
+        assertThat(body).contains("id=\"ttl-input\"");
         assertThat(body).contains("styles.css", "app.js");
     }
 }

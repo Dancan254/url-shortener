@@ -27,7 +27,7 @@ public class ShortLinkController {
 
     @PostMapping("/api/short-links")
     ResponseEntity<ShortLinkResponse> create(@Valid @RequestBody ShortLinkRequest request) {
-        var link = service.create(request.url());
+        var link = service.create(request.url(), request.ttl());
         URI shortUrl = shortUrl(link.getCode());
         return ResponseEntity.created(shortUrl)
                 .body(ShortLinkResponse.of(link, shortUrl.toString()));

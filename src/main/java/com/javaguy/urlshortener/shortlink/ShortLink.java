@@ -32,9 +32,27 @@ public class ShortLink {
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
+    /** Null means the link never expires. */
+    @Column(name = "expires_at")
+    private Instant expiresAt;
+
     public ShortLink(String code, String originalUrl) {
+        this(code, originalUrl, Instant.now(), null);
+    }
+
+    public ShortLink(String code, String originalUrl, Instant expiresAt) {
+        this(code, originalUrl, Instant.now(), expiresAt);
+    }
+
+    public ShortLink(String code, String originalUrl, Instant createdAt, Instant expiresAt) {
         this.code = code;
         this.originalUrl = originalUrl;
-        this.createdAt = Instant.now();
+        this.createdAt = createdAt;
+        this.expiresAt = expiresAt;
+    }
+
+    /** Expired at the given instant; links without an expiry never are. */
+    public boolean isExpired(Instant now) {
+        return expiresAt != null && !expiresAt.isAfter(now);
     }
 }
