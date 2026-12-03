@@ -7,6 +7,16 @@ server:
 spring:
   application:
     name: url-shortener
+  web:
+    resources:
+      cache:
+        cachecontrol:
+          # Spring Boot jar entries carry a fixed 1980 timestamp, which makes
+          # browsers apply heuristic caching to styles.css/app.js and serve
+          # STALE assets forever after a deploy. Force revalidation instead:
+          # every load checks freshness, unchanged assets answer 304.
+          no-cache: true
+          must-revalidate: true
   jpa:
     hibernate:
       ddl-auto: validate
