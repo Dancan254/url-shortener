@@ -45,4 +45,20 @@ class StaticUiIntegrationTest extends BaseIntegrationTest {
         assertThat(body).contains("id=\"stats-code-input\"");
         assertThat(body).contains("id=\"stats-result\"");
     }
+
+    @Test
+    void static_assets_must_force_revalidation_so_deploys_are_visible() {
+        // regression: jar timestamps are fixed at 1980, so without explicit
+        // cache headers browsers heuristically cache styles.css/app.js for
+        // ages and users keep seeing pre-deploy assets
+        client.get().uri("/styles.css")
+                .exchange()
+                .expectStatus().isOk()
+                .expectHeader().value("Cache-Control", cc -> assertThat(cc).contains("no-cache"));
+
+        client.get().uri("/app.js")
+                .exchange()
+                .expectStatus().isOk()
+                .expectHeader().value("Cache-Control", cc -> assertThat(cc).contains("no-cache"));
+    }
 }
