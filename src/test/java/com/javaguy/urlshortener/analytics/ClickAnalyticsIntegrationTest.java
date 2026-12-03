@@ -2,10 +2,12 @@ package com.javaguy.urlshortener.analytics;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 
 import com.javaguy.urlshortener.BaseIntegrationTest;
 import com.javaguy.urlshortener.shared.config.MutableClock;
 import com.javaguy.urlshortener.shortlink.ShortLinkRepository;
+import com.javaguy.urlshortener.shortlink.ShortLinkService;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -48,6 +50,9 @@ class ClickAnalyticsIntegrationTest extends BaseIntegrationTest {
 
     @Autowired
     ShortLinkRepository shortLinkRepository;
+
+    @Autowired
+    ShortLinkService shortLinkService;
 
     @BeforeEach
     void resetClock() {
@@ -135,6 +140,41 @@ class ClickAnalyticsIntegrationTest extends BaseIntegrationTest {
     }
 
     @Test
+    void clicks_exactly_at_the_7_day_boundary_are_counted() {
+        var created = create(LONG_URL);
+
+        redirect(created.code(), null, null);      // at FIXED_NOW
+        CLOCK.advance(Duration.ofDays(7));         // the click is now exactly now - 7 days
+
+        client.get().uri("/api/short-links/{code}/stats", created.code())
+                .exchange()
+                .expectStatus().isOk()
+                .expectBody(StatsResponse.class)
+                .value(stats -> assertThat(stats.clicksLast7Days()).isEqualTo(1));
+    }
+
+    @Test
+    void purge_should_delete_expired_links_even_when_they_have_click_events() {
+        var expiring = createWithBody("{\"url\":\"" + LONG_URL + "\",\"ttl\":60}");
+        redirect(expiring.code(), null, null);
+        var surviving = create(LONG_URL);
+        redirect(surviving.code(), null, null);
+
+        var expiringLinkId = shortLinkRepository.findByCode(expiring.code()).orElseThrow().getId();
+        var survivingLinkId = shortLinkRepository.findByCode(surviving.code()).orElseThrow().getId();
+        assertThat(eventsFor(expiringLinkId)).hasSize(1);
+
+        CLOCK.advance(Duration.ofSeconds(120));
+        var removed = shortLinkService.purgeExpired();
+
+        assertThat(removed).isPositive();
+        assertThat(shortLinkRepository.findByCode(expiring.code())).isEmpty();
+        assertThat(eventsFor(expiringLinkId)).isEmpty();
+        assertThat(shortLinkRepository.findByCode(surviving.code())).isPresent();
+        assertThat(eventsFor(survivingLinkId)).hasSize(1);
+    }
+
+    @Test
     void should_return_404_problem_detail_for_unknown_code() {
         client.get().uri("/api/short-links/{code}/stats", "does-not-exist")
                 .exchange()
@@ -170,6 +210,12 @@ class ClickAnalyticsIntegrationTest extends BaseIntegrationTest {
                 .expectStatus().isOk()
                 .expectBody(StatsResponse.class)
                 .value(stats -> assertThat(stats.totalClicks()).isZero());
+    }
+
+    private List<ClickEvent> eventsFor(Long linkId) {
+        return clickEventRepository.findAll().stream()
+                .filter(event -> event.getShortLinkId().equals(linkId))
+                .toList();
     }
 
     private void redirect(String code, String referrer, String userAgent) {
