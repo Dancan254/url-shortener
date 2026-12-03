@@ -42,6 +42,109 @@
   var statsStatus = document.getElementById("stats-status");
   var statsResult = document.getElementById("stats-result");
 
+  /* ---- theme toggle ----
+     The inline <head> script already seeded data-theme (and avoided a flash),
+     so here we only wire the button and keep its pressed state in sync. */
+
+  var themeToggle = document.getElementById("theme-toggle");
+
+  function syncThemeToggle() {
+    var dark = document.documentElement.getAttribute("data-theme") === "dark";
+    themeToggle.setAttribute("aria-pressed", String(dark));
+  }
+
+  themeToggle.addEventListener("click", function () {
+    var next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", next);
+    try {
+      localStorage.setItem("urlshortener-theme", next);
+    } catch (e) { /* private mode etc. — theme just won't persist */ }
+    syncThemeToggle();
+  });
+  syncThemeToggle();
+
+  /* ---- recent links (localStorage only; the server keeps no history) ---- */
+
+  var RECENT_KEY = "urlshortener-recent";
+  var RECENT_MAX = 10;
+  var recentSection = document.getElementById("recent-section");
+  var recentList = document.getElementById("recent-list");
+  var recentClear = document.getElementById("recent-clear");
+
+  function loadRecent() {
+    try {
+      var parsed = JSON.parse(localStorage.getItem(RECENT_KEY));
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function saveRecent(items) {
+    try {
+      localStorage.setItem(RECENT_KEY, JSON.stringify(items));
+    } catch (e) { /* storage full/blocked — history is best-effort */ }
+  }
+
+  function rememberLink(link) {
+    var items = loadRecent().filter(function (item) {
+      return item.code !== link.code;
+    });
+    items.unshift({
+      code: link.code,
+      shortUrl: link.shortUrl,
+      originalUrl: link.originalUrl,
+    });
+    saveRecent(items.slice(0, RECENT_MAX));
+    renderRecent();
+  }
+
+  function renderRecent() {
+    var items = loadRecent();
+    recentList.textContent = "";
+    if (items.length === 0) {
+      recentSection.hidden = true;
+      return;
+    }
+    items.forEach(function (item) {
+      var li = document.createElement("li");
+      li.className = "recent-item";
+
+      var codeLink = document.createElement("a");
+      codeLink.className = "recent-code";
+      codeLink.href = item.shortUrl;
+      codeLink.rel = "noopener";
+      codeLink.textContent = "/" + item.code;
+      codeLink.title = item.originalUrl;
+
+      var original = document.createElement("span");
+      original.className = "recent-original truncate";
+      original.textContent = item.originalUrl;
+      original.title = item.originalUrl;
+
+      var copyButton = document.createElement("button");
+      copyButton.type = "button";
+      copyButton.className = "button-secondary recent-copy";
+      copyButton.textContent = "Copy";
+      copyButton.addEventListener("click", function () {
+        copyText(item.shortUrl, copyButton);
+      });
+
+      li.appendChild(codeLink);
+      li.appendChild(original);
+      li.appendChild(copyButton);
+      recentList.appendChild(li);
+    });
+    recentSection.hidden = false;
+  }
+
+  recentClear.addEventListener("click", function () {
+    saveRecent([]);
+    renderRecent();
+  });
+
+  renderRecent();
+
   form.addEventListener("submit", function (event) {
     event.preventDefault();
 
@@ -185,25 +288,35 @@
     hideError();
     statsResult.textContent = "";
 
-    var list = document.createElement("dl");
-    list.className = "stats-list";
-    addStat(list, "Total clicks", String(stats.totalClicks));
-    addStat(list, "Last clicked", stats.lastClickedAt
+    var grid = document.createElement("dl");
+    grid.className = "stat-grid";
+    grid.appendChild(statTile(String(stats.totalClicks), "Total clicks"));
+    grid.appendChild(statTile(stats.lastClickedAt
       ? new Date(stats.lastClickedAt).toLocaleString()
-      : "never clicked");
-    addStat(list, "Last 7 days", String(stats.clicksLast7Days));
+      : "never clicked", "Last clicked"));
+    grid.appendChild(statTile(String(stats.clicksLast7Days), "Last 7 days"));
 
-    statsResult.appendChild(list);
+    statsResult.appendChild(grid);
     statsResult.hidden = false; // aria-live="polite" announces the new content
   }
 
-  function addStat(list, term, value) {
+  // One metric tile. DOM order is label (dt) then value (dd) for screen
+  // readers; flex order puts the big number on top visually.
+  function statTile(value, label) {
+    var tile = document.createElement("div");
+    tile.className = "stat-tile";
+
     var dt = document.createElement("dt");
-    dt.textContent = term;
+    dt.className = "stat-label";
+    dt.textContent = label;
+
     var dd = document.createElement("dd");
+    dd.className = "stat-value";
     dd.textContent = value;
-    list.appendChild(dt);
-    list.appendChild(dd);
+
+    tile.appendChild(dt);
+    tile.appendChild(dd);
+    return tile;
   }
 
   function showSuccess(link) {
@@ -253,6 +366,11 @@
     resultContent.appendChild(original);
     resultContent.appendChild(feedback);
     resultSection.hidden = false;
+
+    // Pre-fill the stats box with the fresh code — one click from
+    // "created" to "how is it doing" — and file it into local history.
+    statsCodeInput.value = link.code;
+    rememberLink(link);
 
     // Move keyboard and screen-reader focus to the freshly announced result.
     resultHeading.focus();
@@ -305,6 +423,26 @@
     }
     document.body.removeChild(textarea);
     return ok;
+  }
+
+  /* Copies and flips the given button's label to "Copied" briefly.
+     Used where there is no dedicated feedback line (recent links). */
+  function copyText(text, button) {
+    var done = function () {
+      button.textContent = "Copied";
+      window.setTimeout(function () {
+        button.textContent = "Copy";
+      }, COPIED_RESET_MS);
+    };
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(done, function () {
+        if (fallbackCopy(text)) {
+          done();
+        }
+      });
+    } else if (fallbackCopy(text)) {
+      done();
+    }
   }
 
   function showProblem(problem, status) {
