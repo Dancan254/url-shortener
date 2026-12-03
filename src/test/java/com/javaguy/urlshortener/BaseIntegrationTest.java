@@ -8,7 +8,8 @@ import org.springframework.context.annotation.Import;
     properties = {
         "management.otlp.metrics.export.enabled=false",
         "management.tracing.export.enabled=false",
-        "management.logging.export.otlp.enabled=false"
+        "management.logging.export.otlp.enabled=false",
+        "app.rate-limit.enabled=false"   // rate limiting has dedicated integration tests
     })
 @Import(IntegrationTestContainers.class)
 public abstract class BaseIntegrationTest {

@@ -5,5 +5,6 @@ public enum ErrorKind {
     INVALID_INPUT,
     CONFLICT,
     FORBIDDEN,
-    GONE
+    GONE,
+    TOO_MANY_REQUESTS
 }
