@@ -40,6 +40,26 @@ class ShortLinkApiIntegrationTest extends BaseIntegrationTest {
     }
 
     @Test
+    void should_build_absolute_short_url_from_forwarded_headers() {
+        // behind a proxy/tunnel (e.g. cloudflared) the app sees plain http on
+        // localhost; server.forward-headers-strategy=framework makes Spring honor
+        // X-Forwarded-* so generated short URLs are https like the public entrypoint
+        var result = client.post().uri("/api/short-links")
+                .contentType(MediaType.APPLICATION_JSON)
+                .header("X-Forwarded-Proto", "https")
+                .header("X-Forwarded-Host", "link.example.com")
+                .body("{\"url\":\"" + LONG_URL + "\"}")
+                .exchange()
+                .expectStatus().isCreated()
+                .expectBody(CreatedLink.class)
+                .returnResult();
+
+        var body = result.getResponseBody();
+        assertThat(body).isNotNull();
+        assertThat(body.shortUrl()).startsWith("https://link.example.com/r/");
+    }
+
+    @Test
     void should_return_400_problem_detail_when_url_is_malformed() {
         assertBadUrl("not-a-url");
     }
