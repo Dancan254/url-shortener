@@ -4,21 +4,28 @@ REST API and minimal web UI for shortening URLs.
 
 ## What this is
 Hand a long URL to the API and get back a short link like `http://localhost:8080/r/aB3xK9m`.
-Share the short link — anyone who opens it is redirected (302) to the original URL. Built as a
-small, clean Spring Boot 4 service: one entity, one feature slice, real database, real tests.
+Share the short link — anyone who opens it is redirected (302) to the original URL, and each
+redirect is counted. Built as a small, clean Spring Boot 4 service: a few feature slices, a real
+database, real tests.
 
 ## Architecture
 
-Component flow through the single feature slice:
+Component flow through the feature slices:
 ```mermaid
 flowchart LR
-  Client -->|"POST /api/short-links / GET /r/{code}"| Controller[ShortLinkController]
+  Client -->|"POST /api/short-links"| Controller[ShortLinkController]
+  Client -->|"GET /r/{code}"| Controller
+  Client -->|"GET /api/short-links/{code}/stats"| StatsController["ClickStatsController"]
   Controller -->|calls| Service[ShortLinkService]
   Service -->|generates code| Generator[Base62CodeGenerator]
   Service -->|reads/writes| Repository[ShortLinkRepository]
   Service -->|checks expiry via| Clock[(Clock)]
   Repository -->|JPA| DB[(PostgreSQL)]
   Scheduler[ExpiredLinkCleanup] -->|"hard-deletes expired rows"| Service
+  Controller -->|"records click on 302 via"| Recorder["ClickEventRecorder"]
+  Recorder -->|writes| ClickRepo["ClickEventRepository"]
+  StatsController -->|queries| ClickRepo
+  ClickRepo -->|JPA| DB
   Controller -.->|on error| Handler[GlobalExceptionHandler]
   Handler -.->|returns ProblemDetail| Client
 ```
@@ -73,7 +80,22 @@ curl -X POST localhost:8080/api/short-links \
   `400` ProblemDetail is returned. Response: `201` with `{code, shortUrl, originalUrl, createdAt, expiresAt}`
   (`expiresAt` is `null` when the link never expires).
 - `GET /r/{code}` — `302` redirect to the original URL; `404` ProblemDetail for unknown codes;
-  `410` ProblemDetail (`code: "LINK_EXPIRED"`) for expired ones.
+  `410` ProblemDetail (`code: "LINK_EXPIRED"`) for expired ones. Every `302` records a click event
+  (`click_events` table, Flyway V3) with the request's `Referer` and `User-Agent` headers when
+  present; `404`/`410` responses record nothing.
+- `GET /api/short-links/{code}/stats` — click analytics for a code. Response: `200` with
+  `{code, totalClicks, lastClickedAt, clicksLast7Days}` (`lastClickedAt` is `null` before the first
+  click; `clicksLast7Days` is the rolling window from now back 7 days); `404` ProblemDetail for
+  unknown codes. Not rate-limited — only link creation is throttled.
+
+Click recording is best-effort: if the `click_events` insert fails, the redirect still succeeds
+and the event is lost (the error is logged) — analytics must never break the redirect path.
+
+curl example:
+```bash
+curl localhost:8080/api/short-links/aB3xK9m/stats
+# {"code":"aB3xK9m","totalClicks":42,"lastClickedAt":"2026-01-08T12:00:00Z","clicksLast7Days":5}
+```
 
 Expired links are hard-deleted by a built-in `@Scheduled` cleanup (default: every hour,
 `app.short-links.cleanup-interval-ms`). The cleanup runs only while the app runs — there is no
@@ -112,4 +134,10 @@ Integration tests run against a real PostgreSQL via Testcontainers — `./mvnw t
   `POST /api/short-links` — default 10 creations/minute per client key (first hop of
   `X-Forwarded-For`, else remote address); over the limit → `429` + `Retry-After` and a
   ProblemDetail with machine code `RATE_LIMITED`; see "Rate limiting" below.
-- Not implemented yet: click analytics.
+- Built (feature/click-analytics): every successful `GET /r/{code}` (302) records a click event
+  (`click_events`, Flyway V3, nullable `referrer`/`user_agent`); `404`/`410` responses record
+  nothing; recording is best-effort — a failed insert never breaks the redirect (error logged,
+  event lost). New read-only endpoint `GET /api/short-links/{code}/stats` →
+  `{code, totalClicks, lastClickedAt, clicksLast7Days}` with `404` ProblemDetail for unknown
+  codes (not rate-limited). Stats lookup form in the static UI.
+- No remaining roadmap features: click analytics was the last item — the roadmap is fully built.

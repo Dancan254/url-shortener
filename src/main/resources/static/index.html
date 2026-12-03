@@ -90,6 +90,39 @@
         <div id="result-content"><!-- populated by app.js on success --></div>
       </section>
 
+      <section class="card" aria-labelledby="stats-heading">
+        <h2 id="stats-heading">Click stats</h2>
+        <form id="stats-form" novalidate>
+          <div class="field">
+            <label for="stats-code-input">Short code</label>
+            <input
+              type="text"
+              id="stats-code-input"
+              name="code"
+              required
+              maxlength="20"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="e.g. aB3xK9m"
+              aria-describedby="stats-hint stats-status">
+            <p class="hint" id="stats-hint">Paste the code from a short link (the part after /r/) to see how often it was clicked.</p>
+          </div>
+
+          <div class="actions">
+            <button type="submit" id="stats-button" class="button-secondary" aria-describedby="stats-status">
+              Show stats
+            </button>
+          </div>
+
+          <p class="status" id="stats-status" role="status" hidden>
+            <span class="spinner" aria-hidden="true"></span>
+            <span>Loading stats&hellip;</span>
+          </p>
+        </form>
+
+        <div id="stats-result" class="stats-result" aria-live="polite" hidden><!-- populated by app.js --></div>
+      </section>
+
       <div id="error-region" class="error-region" aria-live="polite" hidden></div>
     </main>
 
