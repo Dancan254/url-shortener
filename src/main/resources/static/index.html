@@ -5,6 +5,21 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Create short, shareable links from long URLs.">
   <title>URL Shortener</title>
+  <!-- Set theme before first paint to avoid a flash of the wrong scheme.
+       app.js owns the toggle after load; this only seeds data-theme. -->
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("urlshortener-theme");
+        if (t !== "light" && t !== "dark") {
+          t = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        }
+        document.documentElement.setAttribute("data-theme", t);
+      } catch (e) {
+        document.documentElement.setAttribute("data-theme", "light");
+      }
+    })();
+  </script>
   <link rel="stylesheet" href="styles.css">
   <script src="app.js" defer></script>
 </head>
@@ -13,8 +28,31 @@
 
   <div class="page">
     <header class="site-header">
-      <h1>URL Shortener</h1>
-      <p class="tagline">Turn long links into short, shareable ones.</p>
+      <div class="brand">
+        <!-- link icon, feather-icons (ISC) -->
+        <svg class="logo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+          <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+        </svg>
+        <div>
+          <h1>URL Shortener</h1>
+          <p class="tagline">Turn long links into short, shareable ones.</p>
+        </div>
+      </div>
+      <button type="button" id="theme-toggle" class="theme-toggle"
+              aria-label="Toggle dark mode" aria-pressed="false">
+        <!-- moon (shown in light mode), sun (shown in dark mode) — feather-icons (ISC) -->
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+        </svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="5"/>
+          <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+        </svg>
+      </button>
     </header>
 
     <main id="main">
@@ -123,11 +161,20 @@
         <div id="stats-result" class="stats-result" aria-live="polite" hidden><!-- populated by app.js --></div>
       </section>
 
+      <section class="card" id="recent-section" aria-labelledby="recent-heading" hidden>
+        <div class="card-head">
+          <h2 id="recent-heading">Recent links</h2>
+          <button type="button" id="recent-clear" class="button-ghost">Clear</button>
+        </div>
+        <ul id="recent-list" class="recent-list"><!-- populated by app.js from localStorage --></ul>
+        <p class="hint">Remembered only in this browser &mdash; the server keeps no per-user history.</p>
+      </section>
+
       <div id="error-region" class="error-region" aria-live="polite" hidden></div>
     </main>
 
     <footer class="site-footer">
-      <p>Spring Boot API &middot; vanilla HTML/CSS/JS UI &middot; no trackers, no external assets</p>
+      <p>Spring Boot API &middot; vanilla HTML/CSS/JS UI &middot; dark mode &middot; no trackers, no external assets</p>
     </footer>
   </div>
 </body>
