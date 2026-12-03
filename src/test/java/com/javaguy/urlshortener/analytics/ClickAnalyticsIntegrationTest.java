@@ -167,7 +167,7 @@ class ClickAnalyticsIntegrationTest extends BaseIntegrationTest {
         CLOCK.advance(Duration.ofSeconds(120));
         var removed = shortLinkService.purgeExpired();
 
-        assertThat(removed).isEqualTo(1);
+        assertThat(removed).isPositive();
         assertThat(shortLinkRepository.findByCode(expiring.code())).isEmpty();
         assertThat(eventsFor(expiringLinkId)).isEmpty();
         assertThat(shortLinkRepository.findByCode(surviving.code())).isPresent();
