@@ -16,6 +16,16 @@ app:
     # how often the built-in scheduler hard-deletes expired links;
     # cleanup runs only while the app runs (no external scheduler)
     cleanup-interval-ms: 3600000
+  rate-limit:
+    # in-memory token bucket throttling POST /api/short-links; limits are per running
+    # instance (no shared store) — see README "Rate limiting"
+    enabled: true
+    # client key = first hop of this header when present, else the remote address;
+    # blank = always the remote address
+    header: X-Forwarded-For
+    capacity: 10        # burst: max creations a client can bank
+    refill-amount: 10   # tokens added per refill period
+    refill-period: PT1M # → default 10 creations/minute per client key
 
 management:
   endpoints:

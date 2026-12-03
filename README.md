@@ -79,6 +79,16 @@ Expired links are hard-deleted by a built-in `@Scheduled` cleanup (default: ever
 `app.short-links.cleanup-interval-ms`). The cleanup runs only while the app runs — there is no
 external scheduler.
 
+## Rate limiting
+Short-link creation is throttled per client with an in-memory token bucket: by default 10
+creations/minute per client key (burst capacity 10), configurable via `app.rate-limit.*`
+(`capacity`, `refill-amount`, `refill-period`, `header`, `enabled`). The client key is the first
+hop of the `X-Forwarded-For` header when present, otherwise the remote address (header name
+configurable; blank = always the remote address). Over the limit the API answers `429` with a
+`Retry-After` header and a ProblemDetail carrying machine code `RATE_LIMITED`. Buckets live in
+process memory, so limits apply per running instance — fine for the current single-instance
+deployment, but budget headroom accordingly if you scale out (no Redis or external store).
+
 ## Architecture decisions
 - [ADR-0001](docs/adr/0001-package-by-feature-monolith.md) — Package-by-feature monolith over microservices
 
@@ -98,4 +108,8 @@ Integration tests run against a real PostgreSQL via Testcontainers — `./mvnw t
   expire); `410 Gone` ProblemDetail (`code: "LINK_EXPIRED"`) distinct from `404` on `GET /r/{code}`;
   scheduled hard-delete of expired rows (hourly, `app.short-links.cleanup-interval-ms`, runs only
   while the app runs); optional TTL field in the web UI.
-- Not implemented yet: click analytics, rate limiting.
+- Built (feature/rate-limiting): in-memory token-bucket rate limiting on
+  `POST /api/short-links` — default 10 creations/minute per client key (first hop of
+  `X-Forwarded-For`, else remote address); over the limit → `429` + `Retry-After` and a
+  ProblemDetail with machine code `RATE_LIMITED`; see "Rate limiting" below.
+- Not implemented yet: click analytics.
