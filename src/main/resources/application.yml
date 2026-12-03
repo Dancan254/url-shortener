@@ -1,6 +1,7 @@
 server:
   # build absolute short URLs from X-Forwarded-Proto/Host when behind a
   # proxy/tunnel (e.g. cloudflared) — without this, shortUrl says http://
+  forward-headers-strategy: framework
   port: ${SERVER_PORT:8080}
 
 spring:
