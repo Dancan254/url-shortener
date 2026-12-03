@@ -185,25 +185,35 @@
     hideError();
     statsResult.textContent = "";
 
-    var list = document.createElement("dl");
-    list.className = "stats-list";
-    addStat(list, "Total clicks", String(stats.totalClicks));
-    addStat(list, "Last clicked", stats.lastClickedAt
+    var grid = document.createElement("dl");
+    grid.className = "stat-grid";
+    grid.appendChild(statTile(String(stats.totalClicks), "Total clicks"));
+    grid.appendChild(statTile(stats.lastClickedAt
       ? new Date(stats.lastClickedAt).toLocaleString()
-      : "never clicked");
-    addStat(list, "Last 7 days", String(stats.clicksLast7Days));
+      : "never clicked", "Last clicked"));
+    grid.appendChild(statTile(String(stats.clicksLast7Days), "Last 7 days"));
 
-    statsResult.appendChild(list);
+    statsResult.appendChild(grid);
     statsResult.hidden = false; // aria-live="polite" announces the new content
   }
 
-  function addStat(list, term, value) {
+  // One metric tile. DOM order is label (dt) then value (dd) for screen
+  // readers; flex order puts the big number on top visually.
+  function statTile(value, label) {
+    var tile = document.createElement("div");
+    tile.className = "stat-tile";
+
     var dt = document.createElement("dt");
-    dt.textContent = term;
+    dt.className = "stat-label";
+    dt.textContent = label;
+
     var dd = document.createElement("dd");
+    dd.className = "stat-value";
     dd.textContent = value;
-    list.appendChild(dt);
-    list.appendChild(dd);
+
+    tile.appendChild(dt);
+    tile.appendChild(dd);
+    return tile;
   }
 
   function showSuccess(link) {
@@ -253,6 +263,10 @@
     resultContent.appendChild(original);
     resultContent.appendChild(feedback);
     resultSection.hidden = false;
+
+    // Pre-fill the stats box with the fresh code — one click from
+    // "created" to "how is it doing".
+    statsCodeInput.value = link.code;
 
     // Move keyboard and screen-reader focus to the freshly announced result.
     resultHeading.focus();
