@@ -6,9 +6,12 @@
  *     201  → {code, shortUrl, originalUrl, createdAt, expiresAt|null}  (shortUrl is absolute)
  *     400  → RFC 7807 ProblemDetail {title:"Invalid Request", detail, errors[]}
  *   GET /r/{code}
- *     302  → redirects to the original URL
+ *     302  → redirects to the original URL (records a click event with Referer/User-Agent when present)
  *     404  → ProblemDetail {title:"Resource Not Found"} (unknown code)
  *     410  → ProblemDetail {title:"Link Expired", code:"LINK_EXPIRED"} (expired link)
+ *   GET /api/short-links/{code}/stats
+ *     200  → {code, totalClicks, lastClickedAt|null, clicksLast7Days}
+ *     404  → ProblemDetail {title:"Resource Not Found"} (unknown code)
  *
  * The server response is the source of truth: the client only guards the
  * empty/whitespace case to save a round trip, then renders whatever the
@@ -32,6 +35,12 @@
   var errorRegion = document.getElementById("error-region");
 
   var copyResetTimer = null;
+
+  var statsForm = document.getElementById("stats-form");
+  var statsCodeInput = document.getElementById("stats-code-input");
+  var statsButton = document.getElementById("stats-button");
+  var statsStatus = document.getElementById("stats-status");
+  var statsResult = document.getElementById("stats-result");
 
   form.addEventListener("submit", function (event) {
     event.preventDefault();
@@ -90,6 +99,51 @@
       });
   });
 
+  statsForm.addEventListener("submit", function (event) {
+    event.preventDefault();
+
+    var code = statsCodeInput.value.trim();
+    if (!code) {
+      showError("Please enter a short code.", [
+        "The code is the part after /r/ in your short link, e.g. aB3xK9m.",
+      ]);
+      statsCodeInput.focus();
+      return;
+    }
+
+    hideError();
+    statsResult.hidden = true;
+    setStatsLoading(true);
+
+    fetch(API_URL + "/" + encodeURIComponent(code) + "/stats", {
+      headers: {
+        Accept: "application/problem+json, application/json",
+      },
+    })
+      .then(function (response) {
+        return parseBody(response).then(function (body) {
+          if (response.ok && body && typeof body.totalClicks === "number") {
+            showStats(body);
+          } else if (body && (body.detail || body.title)) {
+            showProblem(body, response.status);
+          } else {
+            showError("Unexpected server response (status " + response.status + ").", [
+              "Please try again in a moment.",
+            ]);
+          }
+        });
+      })
+      .catch(function () {
+        // fetch rejects on network failure (or CORS) — the server never answered.
+        showError("Could not reach the server.", [
+          "Check your network connection and try again.",
+        ]);
+      })
+      .finally(function () {
+        setStatsLoading(false);
+      });
+  });
+
   resetButton.addEventListener("click", function () {
     urlInput.value = "";
     ttlInput.value = "";
@@ -119,6 +173,37 @@
     submitButton.disabled = isLoading;
     form.setAttribute("aria-busy", String(isLoading));
     formStatus.hidden = !isLoading; // role="status" announces "Shortening…"
+  }
+
+  function setStatsLoading(isLoading) {
+    statsButton.disabled = isLoading;
+    statsForm.setAttribute("aria-busy", String(isLoading));
+    statsStatus.hidden = !isLoading; // role="status" announces "Loading stats…"
+  }
+
+  function showStats(stats) {
+    hideError();
+    statsResult.textContent = "";
+
+    var list = document.createElement("dl");
+    list.className = "stats-list";
+    addStat(list, "Total clicks", String(stats.totalClicks));
+    addStat(list, "Last clicked", stats.lastClickedAt
+      ? new Date(stats.lastClickedAt).toLocaleString()
+      : "never clicked");
+    addStat(list, "Last 7 days", String(stats.clicksLast7Days));
+
+    statsResult.appendChild(list);
+    statsResult.hidden = false; // aria-live="polite" announces the new content
+  }
+
+  function addStat(list, term, value) {
+    var dt = document.createElement("dt");
+    dt.textContent = term;
+    var dd = document.createElement("dd");
+    dd.textContent = value;
+    list.appendChild(dt);
+    list.appendChild(dd);
   }
 
   function showSuccess(link) {

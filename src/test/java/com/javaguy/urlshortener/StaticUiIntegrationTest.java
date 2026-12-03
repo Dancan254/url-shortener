@@ -30,4 +30,19 @@ class StaticUiIntegrationTest extends BaseIntegrationTest {
         assertThat(body).contains("id=\"ttl-input\"");
         assertThat(body).contains("styles.css", "app.js");
     }
+
+    @Test
+    void should_serve_stats_form_in_index() {
+        var body = client.get().uri("/")
+                .exchange()
+                .expectStatus().isOk()
+                .expectBody(String.class)
+                .returnResult()
+                .getResponseBody();
+
+        assertThat(body).isNotNull();
+        assertThat(body).contains("id=\"stats-form\"");
+        assertThat(body).contains("id=\"stats-code-input\"");
+        assertThat(body).contains("id=\"stats-result\"");
+    }
 }
